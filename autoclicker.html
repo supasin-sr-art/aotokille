@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CLICKWORKS — เครื่องคลิกอัตโนมัติ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#161310;
+    --bg-1:#211c17;
+    --bg-2:#2a241d;
+    --panel:#2e2820;
+    --panel-edge:#3c342a;
+    --copper:#e0813f;
+    --copper-dim:#a85f2c;
+    --teal:#4fd6c4;
+    --text-hi:#f5efe4;
+    --text-lo:#a89a86;
+    --red:#e0543f;
+    --shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 50% -10%, #3a2f24 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 60%, var(--bg-0));
+    color:var(--text-hi);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:22px 16px 40px;
+    overflow-x:hidden;
+  }
+  /* subtle brushed-metal texture via repeating gradient */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(115deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  header{
+    width:100%; max-width:420px;
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:22px; position:relative; z-index:1;
+  }
+  .brand{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:1.5px;
+    color:var(--text-hi);
+  }
+  .brand span{color:var(--copper);}
+  .tag{
+    font-family:'Space Mono',monospace;
+    font-size:10.5px;
+    color:var(--text-lo);
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+
+  main{width:100%; max-width:420px; position:relative; z-index:1; display:flex; flex-direction:column; gap:16px;}
+
+  .panel{
+    background:linear-gradient(180deg, var(--panel), var(--bg-2));
+    border:1px solid var(--panel-edge);
+    border-radius:18px;
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.04);
+    padding:20px;
+  }
+
+  /* --- Status strip --- */
+  .status-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.5px;
+    color:var(--text-lo); text-transform:uppercase; margin-bottom:6px;
+  }
+  .status-dot{
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--red); margin-right:6px; box-shadow:0 0 6px var(--red);
+    transition:background .2s, box-shadow .2s;
+  }
+  .status-dot.on{background:var(--teal); box-shadow:0 0 8px var(--teal);}
+
+  /* --- Counter readout --- */
+  .readout{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    margin:8px 0 18px;
+  }
+  .count-label{font-size:11px; color:var(--text-lo); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;}
+  .count-value{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:40px; line-height:1;
+    color:var(--text-hi); font-variant-numeric:tabular-nums;
+  }
+  .cps{
+    font-family:'Space Mono',monospace; font-size:13px; color:var(--copper);
+    text-align:right;
+  }
+
+  /* --- The big press button (signature element) --- */
+  .press-wrap{ display:flex; justify-content:center; margin:6px 0 22px; }
+  .press-btn{
+    position:relative;
+    width:168px; height:168px; border-radius:50%;
+    border:none; cursor:pointer;
+    background:
+      radial-gradient(circle at 35% 30%, #f0955a, var(--copper) 45%, var(--copper-dim) 100%);
+    box-shadow:
+      0 10px 0 #7c4620,
+      0 16px 24px rgba(0,0,0,0.55),
+      inset 0 3px 6px rgba(255,255,255,0.35),
+      inset 0 -10px 16px rgba(0,0,0,0.25);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .press-btn::after{
+    content:"";
+    position:absolute; inset:14px;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.25);
+  }
+  .press-btn:active, .press-btn.pressed{
+    transform:translateY(8px);
+    box-shadow:
+      0 2px 0 #7c4620,
+      0 4px 10px rgba(0,0,0,0.5),
+      inset 0 3px 6px rgba(255,255,255,0.25),
+      inset 0 -6px 10px rgba(0,0,0,0.3);
+  }
+  .press-label{
+    font-family:'Oswald',sans-serif; font-weight:600; font-size:15px;
+    color:#3a2510; letter-spacing:1px; text-transform:uppercase;
+  }
+  .press-sub{
+    font-family:'Space Mono',monospace; font-size:9.5px; color:#5a3a1c;
+    margin-top:3px; letter-spacing:0.5px;
+  }
+
+  /* --- Dial control for interval --- */
+  .dial-row{ display:flex; align-items:center; gap:16px; }
+  .dial{
+    position:relative; width:64px; height:64px; flex:none;
+    border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, #3a332a, #201c16 70%);
+    border:1px solid var(--panel-edge);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,0.6), 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .dial-needle{
+    position:absolute; left:50%; top:50%; width:2px; height:24px;
+    background:var(--teal); border-radius:2px;
+    transform-origin:50% 100%;
+    transform:translate(-50%,-100%) rotate(0deg);
+    box-shadow:0 0 5px var(--teal);
+    transition:transform .15s;
+  }
+  .dial-center{
+    position:absolute; left:50%; top:50%; width:8px; height:8px;
+    background:var(--copper); border-radius:50%; transform:translate(-50%,-50%);
+  }
+  .dial-info{flex:1;}
+  .dial-title{font-size:12px; color:var(--text-lo); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;}
+  .dial-value{font-family:'Space Mono',monospace; font-size:20px; font-weight:700; color:var(--text-hi);}
+  .dial-value span{font-size:12px; color:var(--text-lo); font-weight:400; margin-left:4px;}
+
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:4px; border-radius:2px;
+    background:var(--bg-0); margin-top:10px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--teal); box-shadow:0 0 6px var(--teal); cursor:pointer;
+    border:2px solid #16302c;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px; height:18px; border-radius:50%; background:var(--teal);
+    box-shadow:0 0 6px var(--teal); cursor:pointer; border:2px solid #16302c;
+  }
+
+  /* --- toggle rows (position lock, vibration) --- */
+  .toggle-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-top:1px solid var(--panel-edge);
+  }
+  .toggle-row:first-of-type{border-top:none; padding-top:2px;}
+  .toggle-label{font-size:13.5px; color:var(--text-hi);}
+  .toggle-desc{font-size:11px; color:var(--text-lo); margin-top:2px;}
+  .switch{
+    position:relative; width:44px; height:26px; flex:none; border-radius:14px;
+    background:var(--bg-0); border:1px solid var(--panel-edge); cursor:pointer;
+    transition:background .15s;
+  }
+  .switch.on{background:var(--copper-dim);}
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%;
+    background:var(--text-hi); transition:transform .15s;
+    box-shadow:0 1px 3px rgba(0,0,0,0.4);
+  }
+  .switch.on::after{transform:translateX(18px); background:var(--copper);}
+
+  /* --- Target picker --- */
+  .target-row{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+  }
+  .target-info{flex:1;}
+  .target-title{font-size:12px; color:var(--text-lo); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;}
+  .target-value{font-family:'Space Mono',monospace; font-size:15px; color:var(--text-hi);}
+  .target-value.empty{color:var(--text-lo);}
+  .pick-btn{
+    flex:none; padding:11px 16px; border-radius:10px; border:1px solid var(--panel-edge);
+    background:var(--bg-0); color:var(--teal); font-family:'Space Mono',monospace;
+    font-size:12px; letter-spacing:0.5px; cursor:pointer;
+  }
+  .pick-btn.active{background:var(--teal); color:#0e2622; border-color:var(--teal);}
+  .clear-btn{
+    margin-top:10px; width:100%; padding:9px; border-radius:8px; border:1px solid var(--panel-edge);
+    background:transparent; color:var(--text-lo); font-size:12px; cursor:pointer; display:none;
+  }
+  .clear-btn.show{display:block;}
+
+  .pick-overlay{
+    position:fixed; inset:0; z-index:50; display:none;
+    background:rgba(10,8,6,0.55); backdrop-filter:blur(1px);
+  }
+  .pick-overlay.show{display:block;}
+  .pick-hint{
+    position:absolute; top:26px; left:50%; transform:translateX(-50%);
+    background:var(--panel); border:1px solid var(--panel-edge); border-radius:10px;
+    padding:10px 18px; font-size:13px; color:var(--text-hi); white-space:nowrap;
+    box-shadow:var(--shadow);
+  }
+  .crosshair{
+    position:absolute; width:56px; height:56px; transform:translate(-50%,-50%);
+    pointer-events:none; display:none;
+  }
+  .crosshair.show{display:block;}
+  .crosshair::before, .crosshair::after{
+    content:""; position:absolute; background:var(--teal); box-shadow:0 0 6px var(--teal);
+  }
+  .crosshair::before{ left:50%; top:0; width:2px; height:100%; transform:translateX(-1px); }
+  .crosshair::after{ top:50%; left:0; height:2px; width:100%; transform:translateY(-1px); }
+  .crosshair-ring{
+    position:absolute; inset:8px; border:2px solid var(--teal); border-radius:50%;
+  }
+
+  /* --- demo target button (for testing) --- */
+  .demo-zone{
+    position:relative; height:120px; border-radius:12px; margin-top:14px;
+    background:repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 10px, transparent 10px 20px);
+    border:1px dashed var(--panel-edge);
+  }
+  .demo-target{
+    position:absolute; padding:10px 18px; border-radius:10px; border:none; cursor:pointer;
+    background:linear-gradient(180deg,#3a3a3a,#232323); color:var(--text-hi);
+    font-family:'Space Mono',monospace; font-size:12px;
+    box-shadow:0 4px 0 #111, 0 6px 10px rgba(0,0,0,0.4);
+  }
+  .demo-target:active{ transform:translateY(3px); box-shadow:0 1px 0 #111; }
+  .demo-note{font-size:10.5px; color:var(--text-lo); margin-top:8px; text-align:center;}
+
+  /* --- notice --- */
+  .notice{
+    font-size:11.5px; line-height:1.5; color:var(--text-lo);
+    padding:14px 16px; border-radius:12px;
+    background:rgba(224,84,63,0.08); border:1px solid rgba(224,84,63,0.25);
+  }
+  .notice b{color:var(--red); font-weight:600;}
+
+  footer{
+    margin-top:20px; font-family:'Space Mono',monospace; font-size:10px;
+    color:#5c5245; letter-spacing:0.5px; text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand">CLICK<span>WORKS</span></div>
+    <div class="tag">Personal Auto-Tap Utility</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="panel">
+    <div class="status-row">
+      <span><span class="status-dot" id="statusDot"></span><span id="statusText">หยุดทำงาน</span></span>
+      <span id="uptimeText">00:00</span>
+    </div>
+
+    <div class="readout">
+      <div>
+        <div class="count-label">จำนวนคลิก</div>
+        <div class="count-value" id="countValue">0</div>
+      </div>
+      <div class="cps" id="cpsValue">0.0 คลิก/วิ</div>
+    </div>
+
+    <div class="press-wrap">
+      <button class="press-btn" id="pressBtn">
+        <span class="press-label" id="pressLabel">เริ่ม</span>
+        <div class="press-sub">TAP TARGET</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="target-row">
+      <div class="target-info">
+        <div class="target-title">จุดที่จะคลิก</div>
+        <div class="target-value empty" id="targetValue">ยังไม่ได้เลือก (คลิกปุ่มตัวเองด้านบน)</div>
+      </div>
+      <button class="pick-btn" id="pickBtn">เลือกจุด</button>
+    </div>
+    <button class="clear-btn" id="clearBtn">ล้างจุดที่เลือก</button>
+
+    <div class="demo-zone" id="demoZone">
+      <button class="demo-target" id="demoTarget" style="left:20px; top:16px;">ปุ่มทดสอบ (<span id="demoCount">0</span>)</button>
+    </div>
+    <div class="demo-note">ลากปุ่มทดสอบไปวางตรงไหนก็ได้ในกรอบ แล้วกด "เลือกจุด" เพื่อเล็งไปที่ปุ่มนี้ ใช้ทดสอบว่าออโต้คลิกยิงโดนจุดที่ต้องการจริง</div>
+  </div>
+
+  <div class="panel">
+    <div class="dial-row">
+      <div class="dial"><div class="dial-needle" id="dialNeedle"></div><div class="dial-center"></div></div>
+      <div class="dial-info">
+        <div class="dial-title">ความเร็ว (ระยะห่างระหว่างคลิก)</div>
+        <div class="dial-value" id="intervalValue">200<span>ms</span></div>
+        <input type="range" id="intervalSlider" min="30" max="2000" step="10" value="200">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">สั่นตอนคลิก</div>
+        <div class="toggle-desc">ให้มือถือสั่นเบาๆ ทุกครั้งที่คลิก</div>
+      </div>
+      <div class="switch" id="vibrateToggle"></div>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">จำกัดจำนวนคลิก</div>
+        <div class="toggle-desc">หยุดอัตโนมัติเมื่อครบจำนวนที่ตั้งไว้</div>
+      </div>
+      <div class="switch" id="limitToggle"></div>
+    </div>
+    <div id="limitInputWrap" style="display:none; margin-top:10px;">
+      <input type="number" id="limitInput" value="100" min="1"
+        style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--panel-edge); background:var(--bg-0); color:var(--text-hi); font-family:'Space Mono',monospace; font-size:14px;">
+    </div>
+  </div>
+
+  <div class="notice">
+    <b>ข้อจำกัดสำคัญ:</b> จุดที่เลือกใช้ได้เฉพาะกับองค์ประกอบภายในหน้าเว็บนี้เท่านั้น เบราว์เซอร์ไม่อนุญาตให้เว็บไซต์คลิกแทนคุณในแอปอื่น เกมอื่น หรือแม้แต่หน้าเว็บอื่นที่เปิดแยกแท็บได้ ถ้าต้องการคลิกจุดเฉพาะทั่วทั้งเครื่อง (เช่น ในแอปหรือเกมอื่น) ต้องใช้แอป native ที่ขอสิทธิ์ Accessibility Service ของ Android — บอกได้ถ้าต้องการโค้ดส่วนนั้นด้วย
+  </div>
+
+</main>
+
+<div class="pick-overlay" id="pickOverlay">
+  <div class="pick-hint">แตะจุดที่ต้องการให้ออโต้คลิกยิงไปที่นั่น</div>
+  <div class="crosshair" id="crosshair"><div class="crosshair-ring"></div></div>
+</div>
+
+<footer>CLICKWORKS · LOCAL-ONLY · NO DATA LEAVES THIS PAGE</footer>
+
+<script>
+  let clicking = false;
+  let count = 0;
+  let intervalMs = 200;
+  let timerId = null;
+  let startTime = null;
+  let uptimeTimer = null;
+  let vibrateOn = false;
+  let limitOn = false;
+  let limitCount = 100;
+  let recentClicks = [];
+
+  const pressBtn = document.getElementById('pressBtn');
+  const pressLabel = document.getElementById('pressLabel');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const countValue = document.getElementById('countValue');
+  const cpsValue = document.getElementById('cpsValue');
+  const uptimeText = document.getElementById('uptimeText');
+  const intervalSlider = document.getElementById('intervalSlider');
+  const intervalValue = document.getElementById('intervalValue');
+  const dialNeedle = document.getElementById('dialNeedle');
+  const vibrateToggle = document.getElementById('vibrateToggle');
+  const limitToggle = document.getElementById('limitToggle');
+  const limitInputWrap = document.getElementById('limitInputWrap');
+  const limitInput = document.getElementById('limitInput');
+
+  const pickBtn = document.getElementById('pickBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const targetValue = document.getElementById('targetValue');
+  const pickOverlay = document.getElementById('pickOverlay');
+  const crosshair = document.getElementById('crosshair');
+  const demoTarget = document.getElementById('demoTarget');
+  const demoZone = document.getElementById('demoZone');
+  const demoCount = document.getElementById('demoCount');
+
+  let targetPoint = null; // {x, y} in viewport coords
+  let picking = false;
+  let demoClicks = 0;
+
+  function enterPickMode(){
+    picking = true;
+    pickBtn.classList.add('active');
+    pickBtn.textContent = 'ยกเลิก';
+    pickOverlay.classList.add('show');
+  }
+  function exitPickMode(){
+    picking = false;
+    pickBtn.classList.remove('active');
+    pickBtn.textContent = 'เลือกจุด';
+    pickOverlay.classList.remove('show');
+  }
+
+  pickBtn.addEventListener('click', () => {
+    picking ? exitPickMode() : enterPickMode();
+  });
+
+  pickOverlay.addEventListener('click', (e) => {
+    targetPoint = { x: e.clientX, y: e.clientY };
+    targetValue.textContent = `(${Math.round(targetPoint.x)}, ${Math.round(targetPoint.y)})`;
+    targetValue.classList.remove('empty');
+    clearBtn.classList.add('show');
+    exitPickMode();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    targetPoint = null;
+    targetValue.textContent = 'ยังไม่ได้เลือก (คลิกปุ่มตัวเองด้านบน)';
+    targetValue.classList.add('empty');
+    clearBtn.classList.remove('show');
+  });
+
+  // let the user drag the demo target anywhere inside its zone, for testing
+  (function enableDrag(){
+    let dragging = false, offX = 0, offY = 0;
+    function start(clientX, clientY){
+      const r = demoTarget.getBoundingClientRect();
+      const zoneR = demoZone.getBoundingClientRect();
+      offX = clientX - r.left; offY = clientY - r.top;
+      dragging = true;
+    }
+    function move(clientX, clientY){
+      if(!dragging) return;
+      const zoneR = demoZone.getBoundingClientRect();
+      let x = clientX - zoneR.left - offX;
+      let y = clientY - zoneR.top - offY;
+      x = Math.max(0, Math.min(x, zoneR.width - demoTarget.offsetWidth));
+      y = Math.max(0, Math.min(y, zoneR.height - demoTarget.offsetHeight));
+      demoTarget.style.left = x + 'px';
+      demoTarget.style.top = y + 'px';
+    }
+    demoTarget.addEventListener('touchstart', (e) => { start(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+    demoTarget.addEventListener('touchmove', (e) => { move(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+    demoTarget.addEventListener('touchend', () => dragging = false);
+    demoTarget.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => dragging = false);
+  })();
+
+  demoTarget.addEventListener('click', () => {
+    demoClicks++;
+    demoCount.textContent = demoClicks;
+  });
+
+  function updateDial(){
+    // map 30-2000ms to -70deg..70deg (fast->left, slow->right)
+    const pct = (intervalMs - 30) / (2000 - 30);
+    const deg = -70 + pct * 140;
+    dialNeedle.style.transform = `translate(-50%,-100%) rotate(${deg}deg)`;
+  }
+
+  intervalSlider.addEventListener('input', () => {
+    intervalMs = parseInt(intervalSlider.value, 10);
+    intervalValue.innerHTML = intervalMs + '<span>ms</span>';
+    updateDial();
+    if(clicking){ restartTimer(); }
+  });
+
+  vibrateToggle.addEventListener('click', () => {
+    vibrateOn = !vibrateOn;
+    vibrateToggle.classList.toggle('on', vibrateOn);
+  });
+
+  limitToggle.addEventListener('click', () => {
+    limitOn = !limitOn;
+    limitToggle.classList.toggle('on', limitOn);
+    limitInputWrap.style.display = limitOn ? 'block' : 'none';
+  });
+
+  limitInput.addEventListener('input', () => {
+    limitCount = parseInt(limitInput.value, 10) || 1;
+  });
+
+  function fireAt(x, y){
+    const el = document.elementFromPoint(x, y);
+    if(!el) return;
+    const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window };
+    el.dispatchEvent(new MouseEvent('mousedown', opts));
+    el.dispatchEvent(new MouseEvent('mouseup', opts));
+    el.dispatchEvent(new MouseEvent('click', opts));
+    if(el === demoTarget){
+      demoTarget.style.filter = 'brightness(1.6)';
+      setTimeout(() => demoTarget.style.filter = '', 90);
+    }
+  }
+
+  function doClick(){
+    count++;
+    countValue.textContent = count.toLocaleString();
+    if(vibrateOn && navigator.vibrate){ navigator.vibrate(12); }
+
+    if(targetPoint){
+      fireAt(targetPoint.x, targetPoint.y);
+    }
+
+    // press animation
+    pressBtn.classList.add('pressed');
+    setTimeout(() => pressBtn.classList.remove('pressed'), 90);
+
+    // rolling clicks-per-second calc
+    const now = performance.now();
+    recentClicks.push(now);
+    recentClicks = recentClicks.filter(t => now - t <= 2000);
+    const cps = recentClicks.length / 2;
+    cpsValue.textContent = cps.toFixed(1) + ' คลิก/วิ';
+
+    if(limitOn && count >= limitCount){
+      stopClicking();
+    }
+  }
+
+  function restartTimer(){
+    clearInterval(timerId);
+    timerId = setInterval(doClick, intervalMs);
+  }
+
+  function startClicking(){
+    clicking = true;
+    startTime = Date.now();
+    pressLabel.textContent = 'หยุด';
+    statusDot.classList.add('on');
+    statusText.textContent = 'กำลังทำงาน';
+    timerId = setInterval(doClick, intervalMs);
+    uptimeTimer = setInterval(updateUptime, 1000);
+  }
+
+  function stopClicking(){
+    clicking = false;
+    pressLabel.textContent = 'เริ่ม';
+    statusDot.classList.remove('on');
+    statusText.textContent = 'หยุดทำงาน';
+    clearInterval(timerId);
+    clearInterval(uptimeTimer);
+    cpsValue.textContent = '0.0 คลิก/วิ';
+    recentClicks = [];
+  }
+
+  function updateUptime(){
+    const secs = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    uptimeText.textContent = `${m}:${s}`;
+  }
+
+  pressBtn.addEventListener('click', () => {
+    if(clicking){ stopClicking(); } else { startClicking(); }
+  });
+
+  updateDial();
+</script>
+
+</body>
+</html>
